@@ -1,0 +1,2206 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>COMMAND CENTER - PT Minum Rempah Indonesia</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#fefce8',
+              100: '#fef9c3',
+              400: '#facc15',
+              500: '#eab308',
+              600: '#ca8a04',
+              700: '#a16207',
+              800: '#854d0e',
+              900: '#713f12',
+              accent: '#facc15',
+              gold: '#eab308'
+            }
+          },
+          animation: {
+            'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+            'ticker-slow': 'ticker 45s linear infinite'
+          },
+          keyframes: {
+            ticker: {
+              '0%': { transform: 'translateX(100%)' },
+              '100%': { transform: 'translateX(-100%)' }
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- Google Font Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #fefce8;
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #fef9c3;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #eab308;
+    }
+
+    .glass-card {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(234, 179, 8, 0.3);
+      box-shadow: 0 4px 15px -2px rgba(234, 179, 8, 0.08), 0 2px 6px -1px rgba(0, 0, 0, 0.04);
+    }
+    .glass-card-amber {
+      background: rgba(254, 252, 232, 0.95);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(234, 179, 8, 0.5);
+      box-shadow: 0 4px 20px -2px rgba(234, 179, 8, 0.18);
+    }
+    
+    .glow-yellow {
+      box-shadow: 0 0 25px rgba(250, 204, 21, 0.5);
+    }
+    .glow-amber {
+      box-shadow: 0 0 20px rgba(245, 158, 11, 0.35);
+    }
+    .glow-red {
+      box-shadow: 0 0 25px rgba(239, 68, 68, 0.35);
+    }
+
+    .iframe-wrapper {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-height: 500px;
+      border-radius: 0.75rem;
+      overflow: hidden;
+    }
+    .iframe-wrapper iframe {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      border: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-gradient-to-br from-amber-50 via-yellow-50/60 to-slate-100 text-slate-800 antialiased selection:bg-yellow-400 selection:text-slate-950">
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, getDoc, collection, onSnapshot, addDoc, updateDoc, deleteDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // Firebase Configuration
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'mri-command-center';
+    const firebaseConfig = {
+      apiKey: "AIzaSyALpzat1VTM1l2scsHoGxZvorvx2gydEn8",
+      authDomain: "mrisuperapp.firebaseapp.com",
+      databaseURL: "https://mrisuperapp-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "mrisuperapp",
+      storageBucket: "mrisuperapp.firebasestorage.app",
+      messagingSenderId: "373379188543",
+      appId: "1:373379188543:web:e2da8851a542d53e5ef58a",
+      measurementId: "G-8DJXLEQHZW"
+    };
+
+    let app, auth, db;
+
+    try {
+      app = initializeApp(firebaseConfig);
+      auth = getAuth(app);
+      db = getFirestore(app);
+    } catch (e) {
+      console.warn("Firebase initialization error:", e);
+    }
+
+    const publicDataPath = (colName) => `artifacts/${appId}/public/data/${colName}`;
+
+    window.AppState = {
+      appId,
+      db,
+      auth,
+      currentUser: null,
+      activeViewMode: 'TV',
+      currentTvTab: 'instructions',
+      soundEnabled: true,
+      audioUnlocked: false,
+      userRole: 'Pengawas Operational',
+      userName: 'Manager Command Center',
+      activeAlertModal: null,
+      customTickerText: '',
+      activeInstructions: [],
+      lastCheckedDateStr: '',
+      currentBanner: {
+        tag: 'PENGUMUMAN UTAMA',
+        title: 'Selamat Datang di Command Center PT Minum Rempah Indonesia',
+        details: 'Pastikan seluruh standar operational outlet dan pemantauan tracker berjalan secara optimal.',
+        imageUrl: '',
+        theme: 'black'
+      },
+      prayerData: {
+        cityName: 'Mendeteksi Lokasi Realtime...',
+        lat: -6.2088,
+        lng: 106.8456,
+        timings: null,
+        nextPrayerName: '',
+        nextPrayerTimeStr: '',
+        countdownStr: '--:--:--',
+        alarm15Triggered: {},
+        adhanTriggered: {}
+      }
+    };
+
+    let globalAudioCtx = null;
+    function getAudioContext() {
+      if (!globalAudioCtx) {
+        const AudioCtxClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtxClass) {
+          globalAudioCtx = new AudioCtxClass();
+        }
+      }
+      if (globalAudioCtx && globalAudioCtx.state === 'suspended') {
+        globalAudioCtx.resume().catch(() => {});
+      }
+      return globalAudioCtx;
+    }
+
+    // High-Reliability MP3 Adhan Audio Sources
+    const MAKKAH_ADHAN_MP3_URLS = [
+      "https://raw.githubusercontent.com/achaudhry/adhan/master/Adhan-Makkah.mp3",
+      "https://archive.org/download/Mp3CollectionAdzan/Adzan%20Makkah.mp3",
+      "https://cdn.islamicfinder.org/static/audio/adhan/madinah.mp3",
+      "https://download.quranicaudio.com/adhan/makkah.mp3"
+    ];
+
+    let isAdhanPlayingFully = false;
+    let offlineAdhanOscillators = [];
+
+    // Web Audio Synthesizer Fallback if device is completely offline
+    function playOfflineSynthesizedAdhan(prayerName) {
+      const ctx = getAudioContext();
+      if (!ctx) return;
+
+      window.stopAdhanAudio(false);
+      isAdhanPlayingFully = true;
+
+      const adhanMelody = [
+        { f: 293.66, dur: 2.0 },
+        { f: 349.23, dur: 2.5 },
+        { f: 440.00, dur: 3.0 },
+        { f: 392.00, dur: 2.5 },
+        { f: 349.23, dur: 4.0 },
+        { f: 329.63, dur: 3.5 },
+        { f: 293.66, dur: 4.5 }
+      ];
+
+      let startTime = ctx.currentTime + 0.1;
+
+      adhanMelody.forEach((note) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(note.f, startTime);
+
+        gain.gain.setValueAtTime(0.001, startTime);
+        gain.gain.linearRampToValueAtTime(0.3, startTime + 0.3);
+        gain.gain.exponentialRampToValueAtTime(0.001, startTime + note.dur);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(startTime);
+        osc.stop(startTime + note.dur);
+
+        offlineAdhanOscillators.push(osc);
+        startTime += note.dur + 0.3;
+      });
+
+      showToast(`🕌 Memutar Suara Adzan Makkah (${prayerName || ''})`);
+    }
+
+    function updateAudioStatusBadge(unlocked) {
+      window.AppState.audioUnlocked = unlocked;
+      const statusBadge = document.getElementById('audio-unlock-status');
+      if (statusBadge) {
+        if (unlocked) {
+          statusBadge.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-600"></i> Suara Otomatis Aktif`;
+          statusBadge.classList.remove('animate-pulse', 'bg-yellow-400', 'text-slate-950');
+          statusBadge.classList.add('bg-emerald-100', 'text-emerald-900', 'border-emerald-400');
+        } else {
+          statusBadge.innerHTML = `<i class="fa-solid fa-volume-high"></i> <span>Klik Untuk Aktifkan Suara Adzan</span>`;
+        }
+      }
+    }
+
+    window.unlockBrowserAudio = function() {
+      try {
+        const ctx = getAudioContext();
+        if (ctx && ctx.state === 'suspended') {
+          ctx.resume().then(() => updateAudioStatusBadge(true));
+        } else {
+          updateAudioStatusBadge(true);
+        }
+
+        const player = document.getElementById('adhan-audio-player');
+        if (player && !isAdhanPlayingFully) {
+          player.muted = true;
+          const p = player.play();
+          if (p !== undefined) {
+            p.then(() => {
+              if (!isAdhanPlayingFully) {
+                player.pause();
+                player.currentTime = 0;
+              }
+              player.muted = false;
+              updateAudioStatusBadge(true);
+            }).catch(() => {
+              player.muted = false;
+              updateAudioStatusBadge(true);
+            });
+          }
+        }
+      } catch(e) {
+        console.warn("Unlock browser audio:", e);
+        updateAudioStatusBadge(true);
+      }
+    };
+
+    window.playRealAdhan = function(prayerName = '') {
+      if (!window.AppState.soundEnabled) return;
+
+      updateAudioStatusBadge(true);
+      
+      const ctx = getAudioContext();
+      if (ctx && ctx.state === 'suspended') {
+        ctx.resume();
+      }
+
+      window.stopAdhanAudio(false);
+      isAdhanPlayingFully = true;
+
+      const player = document.getElementById('adhan-audio-player');
+      if (!player) {
+        playOfflineSynthesizedAdhan(prayerName);
+        return;
+      }
+
+      player.currentTime = 0;
+      player.muted = false;
+
+      const onComplete = () => {
+        isAdhanPlayingFully = false;
+        showToast(`🕌 Adzan ${prayerName || ''} telah selesai berkumandang.`);
+        const timerText = document.getElementById('modal-adhan-timer');
+        if (timerText) {
+          timerText.innerText = "Adzan telah selesai berkumandang. Popup akan tertutup...";
+        }
+      };
+
+      player.onended = onComplete;
+
+      let sourceIdx = 0;
+      const tryPlayNextSource = () => {
+        if (sourceIdx >= MAKKAH_ADHAN_MP3_URLS.length) {
+          playOfflineSynthesizedAdhan(prayerName);
+          return;
+        }
+
+        const currentSource = MAKKAH_ADHAN_MP3_URLS[sourceIdx++];
+        player.src = currentSource;
+        player.load();
+        
+        const p = player.play();
+        if (p !== undefined) {
+          p.then(() => {
+            showToast(`🕌 Memutar Suara Adzan Makkah MP3 (${prayerName || 'Utuh'})!`);
+          }).catch((err) => {
+            console.warn(`[Adhan MP3] Fallback source ${sourceIdx}:`, err);
+            tryPlayNextSource();
+          });
+        }
+      };
+
+      tryPlayNextSource();
+    };
+
+    let adhanAutoDismissTimer = null;
+    let adhanCountdownInterval = null;
+
+    window.stopAdhanAudio = function(showNotification = true) {
+      if (adhanAutoDismissTimer) {
+        clearTimeout(adhanAutoDismissTimer);
+        adhanAutoDismissTimer = null;
+      }
+      if (adhanCountdownInterval) {
+        clearInterval(adhanCountdownInterval);
+        adhanCountdownInterval = null;
+      }
+
+      isAdhanPlayingFully = false;
+
+      offlineAdhanOscillators.forEach(osc => {
+        try { osc.stop(); osc.disconnect(); } catch(e) {}
+      });
+      offlineAdhanOscillators = [];
+
+      const player = document.getElementById('adhan-audio-player');
+      if (player) {
+        try {
+          player.pause();
+          player.currentTime = 0;
+        } catch(e) {}
+      }
+
+      const modal = document.getElementById('adhan-alert-modal');
+      if (modal && !modal.classList.contains('hidden')) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        if (showNotification) {
+          showToast('Suara Adzan dihentikan.');
+        }
+      }
+    };
+
+    window.playAudioAlert = function(type = 'chime') {
+      if (!window.AppState.soundEnabled) return;
+      try {
+        const audioCtx = getAudioContext();
+        if (!audioCtx) return;
+        if (type === 'urgent') {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(440, audioCtx.currentTime + 0.5);
+          gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.5);
+        } else {
+          const osc1 = audioCtx.createOscillator();
+          const osc2 = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc1.type = 'sine';
+          osc2.type = 'sine';
+          osc1.frequency.setValueAtTime(523.25, audioCtx.currentTime);
+          osc2.frequency.setValueAtTime(659.25, audioCtx.currentTime + 0.1);
+          gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.6);
+          osc1.connect(gain);
+          osc2.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc1.start();
+          osc2.start(audioCtx.currentTime + 0.1);
+          osc1.stop(audioCtx.currentTime + 0.6);
+          osc2.stop(audioCtx.currentTime + 0.6);
+        }
+      } catch (err) {
+        console.log("Audio alert playback waiting for user click.");
+      }
+    };
+
+    async function initAppAuth() {
+      try {
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          try {
+            await signInWithCustomToken(auth, __initial_auth_token);
+          } catch (tokenErr) {
+            console.warn("Custom token fallback:", tokenErr);
+            await signInAnonymously(auth);
+          }
+        } else {
+          await signInAnonymously(auth);
+        }
+      } catch (err) {
+        console.error("Auth error:", err);
+      }
+
+      onAuthStateChanged(auth, (user) => {
+        const badge = document.getElementById('auth-status-badge');
+        const statusText = document.getElementById('auth-status-text');
+        if (user) {
+          window.AppState.currentUser = user;
+          if (badge) {
+            badge.className = "hidden md:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-100 text-amber-900 border border-yellow-400 text-xs font-bold shadow-sm";
+          }
+          if (statusText) {
+            statusText.innerText = 'MRI Live Connected';
+          }
+          setupFirestoreListeners();
+        } else {
+          if (statusText) {
+            statusText.innerText = 'Offline / Connecting...';
+          }
+        }
+      });
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function updateTickerBanner() {
+      const tickerText = document.getElementById('ticker-content');
+      if (!tickerText) return;
+
+      const customText = window.AppState.customTickerText || "Selamat Datang di Command Center PT Minum Rempah Indonesia.";
+      
+      tickerText.innerHTML = `
+        <span class="inline-flex items-center gap-2 mx-8 text-slate-950 font-black">
+          <i class="fa-solid fa-circle-check text-emerald-800"></i> ${escapeHtml(customText)}
+        </span>
+      `;
+    }
+
+    function checkUrgentPopups(instructions) {
+      if (!instructions || !Array.isArray(instructions)) return;
+      const urgentActive = instructions.find(i => i.priority === 'urgent' && i.status !== 'completed');
+      const modal = document.getElementById('urgent-alert-modal');
+      if (!modal) return;
+      
+      if (urgentActive) {
+        const titleEl = document.getElementById('modal-urgent-title');
+        const targetEl = document.getElementById('modal-urgent-target');
+        const issuerEl = document.getElementById('modal-urgent-issuer');
+        const detailsEl = document.getElementById('modal-urgent-details');
+        const btnAck = document.getElementById('btn-ack-urgent');
+
+        if (titleEl) titleEl.innerText = urgentActive.title || 'Instruksi Urgent';
+        if (targetEl) targetEl.innerText = urgentActive.target || 'Semua Divisi';
+        if (issuerEl) issuerEl.innerText = urgentActive.issuer || 'Direksi Command Center';
+        if (detailsEl) detailsEl.innerText = urgentActive.details || urgentActive.event || 'Harap segera laksanakan instruksi ini.';
+        if (btnAck) {
+          btnAck.onclick = () => {
+            window.markInstructionDone(urgentActive.id);
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+          };
+        }
+
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+
+        if (window.AppState.lastUrgentId !== urgentActive.id) {
+          window.AppState.lastUrgentId = urgentActive.id;
+          window.playAudioAlert('urgent');
+        }
+      } else {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    function setupFirestoreListeners() {
+      if (!db || !window.AppState.currentUser) return;
+
+      const systemStateRef = doc(db, publicDataPath('system_settings'), 'tv_state');
+      onSnapshot(systemStateRef, (snapshot) => {
+        if (snapshot.exists()) {
+          const data = snapshot.data();
+          if (data.currentTab && data.currentTab !== window.AppState.currentTvTab) {
+            switchTvTab(data.currentTab, false);
+          }
+          if (data.lastTriggeredSound) {
+            const now = Date.now();
+            if (now - (data.soundTimestamp || 0) < 3000) {
+              window.playAudioAlert(data.lastTriggeredSound);
+            }
+          }
+        }
+      }, (error) => console.error("Error tv_state snapshot:", error));
+
+      const bannerDocRef = doc(db, publicDataPath('system_settings'), 'dashboard_banner');
+      onSnapshot(bannerDocRef, (snapshot) => {
+        if (snapshot.exists()) {
+          const bannerData = snapshot.data();
+          window.AppState.currentBanner = bannerData;
+          renderDashboardBanner(bannerData);
+        } else {
+          setDoc(bannerDocRef, window.AppState.currentBanner, { merge: true });
+          renderDashboardBanner(window.AppState.currentBanner);
+        }
+      }, (error) => console.error("Error banner snapshot:", error));
+
+      const tickerDocRef = doc(db, publicDataPath('system_settings'), 'broadcast_ticker');
+      onSnapshot(tickerDocRef, (snapshot) => {
+        if (snapshot.exists()) {
+          const tickerData = snapshot.data();
+          window.AppState.customTickerText = tickerData.customText || '';
+          updateTickerBanner();
+        } else {
+          const defaultTicker = "Selamat Datang di Command Center PT Minum Rempah Indonesia.";
+          setDoc(tickerDocRef, { customText: defaultTicker }, { merge: true });
+          window.AppState.customTickerText = defaultTicker;
+          updateTickerBanner();
+        }
+      }, (error) => console.error("Error broadcast_ticker snapshot:", error));
+
+      const instructionsCol = collection(db, publicDataPath('instructions'));
+      onSnapshot(instructionsCol, (snapshot) => {
+        const instructions = [];
+        snapshot.forEach((doc) => {
+          instructions.push({ id: doc.id, ...doc.data() });
+        });
+        
+        instructions.sort((a, b) => (b.createdAt?.toMillis() || b.timestamp || 0) - (a.createdAt?.toMillis() || a.timestamp || 0));
+        window.AppState.activeInstructions = instructions;
+
+        renderInstructionsList(instructions);
+        checkUrgentPopups(instructions);
+      }, (error) => console.error("Error instructions snapshot:", error));
+
+      const chatCol = collection(db, publicDataPath('chat_messages'));
+      onSnapshot(chatCol, (snapshot) => {
+        const messages = [];
+        snapshot.forEach((doc) => {
+          messages.push({ id: doc.id, ...doc.data() });
+        });
+
+        messages.sort((a, b) => (a.createdAt?.toMillis() || a.timestamp || 0) - (b.createdAt?.toMillis() || b.timestamp || 0));
+        renderChatMessages(messages);
+      }, (error) => console.error("Error chat snapshot:", error));
+    }
+
+    function renderDashboardBanner(bannerData) {
+      const bannerContainer = document.getElementById('dashboard-banner');
+      const tagEl = document.getElementById('banner-display-tag');
+      const titleEl = document.getElementById('banner-display-title');
+      const detailsEl = document.getElementById('banner-display-details');
+      const imageEl = document.getElementById('banner-display-image');
+
+      if (!bannerData) return;
+
+      if (tagEl) tagEl.innerText = bannerData.tag || 'INFORMASI';
+      if (titleEl) titleEl.innerText = bannerData.title || '';
+      if (detailsEl) {
+        if (bannerData.details) {
+          detailsEl.innerText = bannerData.details;
+          detailsEl.classList.remove('hidden');
+        } else {
+          detailsEl.classList.add('hidden');
+        }
+      }
+
+      if (imageEl) {
+        if (bannerData.imageUrl) {
+          imageEl.src = bannerData.imageUrl;
+          imageEl.classList.remove('hidden');
+        } else {
+          imageEl.classList.add('hidden');
+        }
+      }
+
+      if (bannerContainer) {
+        let bgStyle = "bg-black border-yellow-500/30 text-yellow-400";
+        if (bannerData.theme === 'red') {
+          bgStyle = "bg-red-950 border-red-800 text-yellow-300";
+        } else if (bannerData.theme === 'emerald') {
+          bgStyle = "bg-emerald-950 border-emerald-800 text-yellow-300";
+        } else if (bannerData.theme === 'blue') {
+          bgStyle = "bg-slate-950 border-blue-900 text-yellow-300";
+        } else if (bannerData.theme === 'dark' || bannerData.theme === 'black') {
+          bgStyle = "bg-black border-yellow-500/30 text-yellow-400";
+        }
+        bannerContainer.className = `border-b px-4 py-3 shadow-md transition-all ${bgStyle}`;
+      }
+
+      const inputTag = document.getElementById('banner-input-tag');
+      const inputTitle = document.getElementById('banner-input-title');
+      const inputDetails = document.getElementById('banner-input-details');
+      const inputImage = document.getElementById('banner-input-image');
+      const inputTheme = document.getElementById('banner-input-theme');
+
+      if (inputTag) inputTag.value = bannerData.tag || '';
+      if (inputTitle) inputTitle.value = bannerData.title || '';
+      if (inputDetails) inputDetails.value = bannerData.details || '';
+      if (inputImage) inputImage.value = bannerData.imageUrl || '';
+      if (inputTheme) inputTheme.value = bannerData.theme || 'black';
+    }
+
+    window.saveBannerToFirebase = async function(e) {
+      if (e) e.preventDefault();
+      if (!db || !window.AppState.currentUser) return;
+
+      const inputTag = document.getElementById('banner-input-tag');
+      const inputTitle = document.getElementById('banner-input-title');
+      const inputDetails = document.getElementById('banner-input-details');
+      const inputImage = document.getElementById('banner-input-image');
+      const inputTheme = document.getElementById('banner-input-theme');
+
+      const updatedBanner = {
+        tag: inputTag ? inputTag.value.trim() : 'PENGUMUMAN UTAMA',
+        title: inputTitle ? inputTitle.value.trim() : '',
+        details: inputDetails ? inputDetails.value.trim() : '',
+        imageUrl: inputImage ? inputImage.value.trim() : '',
+        theme: inputTheme ? inputTheme.value : 'black',
+        updatedAt: serverTimestamp(),
+        updatedBy: window.AppState.userName
+      };
+
+      try {
+        const bannerDocRef = doc(db, publicDataPath('system_settings'), 'dashboard_banner');
+        await setDoc(bannerDocRef, updatedBanner, { merge: true });
+        window.closeBannerModal();
+        showToast('Banner Dashboard berhasil diperbarui!');
+      } catch (err) {
+        console.error("Gagal menyimpan banner:", err);
+        showToast('Gagal menyimpan banner.', true);
+      }
+    };
+
+    window.openBannerModal = function() {
+      const modal = document.getElementById('edit-banner-modal');
+      if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+    };
+
+    window.closeBannerModal = function() {
+      const modal = document.getElementById('edit-banner-modal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    };
+
+    window.saveTickerToFirebase = async function(e) {
+      if (e) e.preventDefault();
+      if (!db || !window.AppState.currentUser) return;
+
+      const inputEl = document.getElementById('ticker-input-text');
+      const newText = inputEl ? inputEl.value.trim() : '';
+
+      try {
+        const tickerDocRef = doc(db, publicDataPath('system_settings'), 'broadcast_ticker');
+        await setDoc(tickerDocRef, {
+          customText: newText,
+          updatedAt: serverTimestamp(),
+          updatedBy: window.AppState.userName
+        }, { merge: true });
+
+        window.closeTickerModal();
+        showToast('Instruksi Broadcast berhasil diperbarui!');
+      } catch (err) {
+        console.error("Gagal menyimpan Ticker Broadcast:", err);
+        showToast('Gagal menyimpan Ticker Broadcast.', true);
+      }
+    };
+
+    window.openTickerModal = function() {
+      const modal = document.getElementById('edit-ticker-modal');
+      const inputEl = document.getElementById('ticker-input-text');
+      if (inputEl) inputEl.value = window.AppState.customTickerText || '';
+      if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+    };
+
+    window.closeTickerModal = function() {
+      const modal = document.getElementById('edit-ticker-modal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    };
+
+    function renderInstructionsList(instructions) {
+      const containerTv = document.getElementById('instructions-container-tv');
+      const containerTvSide = document.getElementById('instructions-container-tv-side');
+      const containerMobile = document.getElementById('instructions-container-mobile');
+      const counterBadge = document.getElementById('active-instructions-count');
+
+      const activeList = instructions.filter(i => i.status !== 'completed');
+      if (counterBadge) counterBadge.innerText = `${activeList.length} Aktif`;
+
+      let htmlContent = '';
+
+      if (instructions.length === 0) {
+        htmlContent = `
+          <div class="text-center py-8 text-slate-500">
+            <i class="fa-solid fa-clipboard-check text-3xl mb-2 text-amber-500"></i>
+            <p class="text-xs font-semibold">Belum ada informasi langsung saat ini.</p>
+          </div>
+        `;
+      } else {
+        instructions.slice(0, 20).forEach((item) => {
+          const isUrgent = item.priority === 'urgent';
+          const isCompleted = item.status === 'completed';
+          
+          let priorityBadge = '';
+          if (item.priority === 'urgent') {
+            priorityBadge = `<span class="px-2 py-0.5 text-xs font-bold bg-red-100 text-red-700 border border-red-300 rounded-full animate-pulse">URGENT</span>`;
+          } else if (item.priority === 'normal') {
+            priorityBadge = `<span class="px-2 py-0.5 text-xs font-bold bg-yellow-200 text-amber-900 border border-yellow-400 rounded-full">NORMAL</span>`;
+          }
+
+          const targetBadge = `<span class="px-2 py-0.5 text-xs bg-slate-100 text-slate-700 font-medium rounded border border-slate-200"><i class="fa-solid fa-user-tag text-xs mr-1 text-amber-600"></i>${item.target || 'Semua Divisi'}</span>`;
+          const timeFormatted = item.createdAt ? new Date(item.createdAt.seconds * 1000).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : 'Baru saja';
+
+          htmlContent += `
+            <div class="p-3.5 rounded-xl transition-all duration-200 ${isCompleted ? 'opacity-60 bg-slate-100 border border-slate-200' : isUrgent ? 'glass-card-amber border-red-400 glow-red' : 'glass-card hover:border-yellow-500 glow-yellow'}">
+              <div class="flex items-center justify-between mb-2">
+                <div class="flex items-center gap-2">
+                  ${priorityBadge}
+                  ${targetBadge}
+                </div>
+                <span class="text-xs text-slate-500 font-medium"><i class="fa-regular fa-clock mr-1"></i>${timeFormatted}</span>
+              </div>
+              <h4 class="font-bold text-slate-900 text-sm ${isCompleted ? 'line-through text-slate-500' : ''}">${escapeHtml(item.title)}</h4>
+              
+              ${(item.event || item.date || item.time || item.location || item.pic) ? `
+                <div class="my-2.5 p-2.5 rounded-lg bg-amber-50/80 border border-amber-200 text-xs space-y-1">
+                  ${item.event ? `<div class="font-black text-amber-950 flex items-center gap-1.5"><i class="fa-solid fa-calendar-check text-amber-600"></i> Acara: ${escapeHtml(item.event)}</div>` : ''}
+                  <div class="grid grid-cols-2 gap-1.5 text-slate-700 font-semibold pt-0.5">
+                    ${item.date ? `<div><i class="fa-solid fa-calendar-day text-amber-700 mr-1"></i> ${escapeHtml(item.date)}</div>` : ''}
+                    ${item.time ? `<div><i class="fa-solid fa-clock text-amber-700 mr-1"></i> ${escapeHtml(item.time)}</div>` : ''}
+                  </div>
+                  <div class="grid grid-cols-2 gap-1.5 text-slate-700 font-semibold">
+                    ${item.location ? `<div><i class="fa-solid fa-location-dot text-red-600 mr-1"></i> ${escapeHtml(item.location)}</div>` : ''}
+                    ${item.pic ? `<div><i class="fa-solid fa-user-gear text-blue-600 mr-1"></i> PIC: ${escapeHtml(item.pic)}</div>` : ''}
+                  </div>
+                </div>
+              ` : ''}
+
+              ${item.details ? `<p class="text-xs text-slate-600 mt-1 leading-relaxed">${escapeHtml(item.details)}</p>` : ''}
+              
+              <div class="mt-3 pt-2 border-t border-amber-200/60 flex items-center justify-between text-xs text-slate-600 flex-wrap gap-2">
+                <span><i class="fa-solid fa-paper-plane mr-1 text-amber-600"></i>Oleh: <strong>${escapeHtml(item.issuer || 'Direksi')}</strong></span>
+                
+                <div class="flex items-center gap-1.5">
+                  <button onclick="window.openEditInstructionModal('${item.id}')" title="Edit Information" class="px-2 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 rounded-lg text-xs font-bold transition-all">
+                    <i class="fa-solid fa-pen-to-square"></i>
+                  </button>
+                  <button onclick="window.deleteInstruction('${item.id}')" title="Hapus Information" class="px-2 py-1 bg-red-100 hover:bg-red-200 text-red-700 border border-red-300 rounded-lg text-xs font-bold transition-all">
+                    <i class="fa-solid fa-trash-can"></i>
+                  </button>
+                  ${!isCompleted ? `
+                    <button onclick="window.markInstructionDone('${item.id}')" class="px-2.5 py-1 bg-yellow-400 hover:bg-yellow-300 text-slate-950 rounded-lg text-xs font-extrabold transition-all flex items-center gap-1 shadow">
+                      <i class="fa-solid fa-check"></i> Selesai
+                    </button>
+                  ` : `
+                    <span class="text-emerald-600 font-bold flex items-center gap-1"><i class="fa-solid fa-circle-check"></i> Terselesaikan</span>
+                  `}
+                </div>
+              </div>
+            </div>
+          `;
+        });
+      }
+
+      if (containerTv) containerTv.innerHTML = htmlContent;
+      if (containerTvSide) containerTvSide.innerHTML = htmlContent;
+      if (containerMobile) containerMobile.innerHTML = htmlContent;
+    }
+
+    function renderChatMessages(messages) {
+      const containerTv = document.getElementById('chat-messages-tv');
+      const containerMobile = document.getElementById('chat-messages-mobile');
+
+      let htmlContent = '';
+
+      if (messages.length === 0) {
+        htmlContent = `
+          <div class="text-center py-8 text-slate-400">
+            <i class="fa-regular fa-comments text-3xl mb-2 text-amber-500"></i>
+            <p class="text-xs font-semibold">Ruang obrolan masih kosong.</p>
+          </div>
+        `;
+      } else {
+        messages.forEach((msg) => {
+          const isSelf = msg.senderId === window.AppState.currentUser?.uid;
+          const timeFormatted = msg.createdAt ? new Date(msg.createdAt.seconds * 1000).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : 'Baru saja';
+
+          htmlContent += `
+            <div class="flex flex-col ${isSelf ? 'items-end' : 'items-start'} mb-2.5">
+              <div class="flex items-center gap-1.5 mb-0.5 text-[11px] text-slate-500">
+                <span class="font-bold ${isSelf ? 'text-amber-800' : 'text-slate-800'}">${escapeHtml(msg.senderName || 'Tim Ops')}</span>
+                <span class="text-slate-500">(${escapeHtml(msg.role || 'Staf')})</span>
+                <span>• ${timeFormatted}</span>
+              </div>
+              <div class="px-3 py-2 rounded-2xl max-w-[85%] text-xs font-semibold leading-relaxed ${
+                isSelf 
+                  ? 'bg-yellow-400 text-slate-950 rounded-tr-none shadow' 
+                  : 'bg-white text-slate-800 rounded-tl-none border border-amber-200/80 shadow-sm'
+              }">
+                ${escapeHtml(msg.text)}
+              </div>
+            </div>
+          `;
+        });
+      }
+
+      if (containerTv) {
+        containerTv.innerHTML = htmlContent;
+        containerTv.scrollTop = containerTv.scrollHeight;
+      }
+      if (containerMobile) {
+        containerMobile.innerHTML = htmlContent;
+        containerMobile.scrollTop = containerMobile.scrollHeight;
+      }
+    }
+
+    window.calculateDurationFromTime = function(startId = 'inst-time-start', endId = 'inst-time-end', targetTimeId = 'inst-time', targetDurId = 'inst-duration') {
+      const startEl = document.getElementById(startId);
+      const endEl = document.getElementById(endId);
+      const timeEl = document.getElementById(targetTimeId);
+      const durEl = document.getElementById(targetDurId);
+
+      if (!startEl || !endEl) return;
+
+      const startVal = startEl.value;
+      const endVal = endEl.value;
+
+      if (startVal && endVal) {
+        if (timeEl) timeEl.value = `${startVal} - ${endVal} WIB`;
+
+        const [startH, startM] = startVal.split(':').map(Number);
+        const [endH, endM] = endVal.split(':').map(Number);
+
+        let diffMins = (endH * 60 + endM) - (startH * 60 + startM);
+        if (diffMins < 0) diffMins += 24 * 60;
+
+        const hours = Math.floor(diffMins / 60);
+        const mins = diffMins % 60;
+
+        let durStr = '';
+        if (hours > 0 && mins > 0) {
+          durStr = `${hours} Jam ${mins} Mnt`;
+        } else if (hours > 0) {
+          durStr = `${hours} Jam`;
+        } else if (mins > 0) {
+          durStr = `${mins} Mnt`;
+        } else {
+          durStr = '0 Mnt';
+        }
+
+        if (durEl) durEl.value = durStr;
+      }
+    };
+
+    window.autoFillDateTime = function() {
+      const now = new Date();
+      const optionsDate = { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' };
+      const dateStr = now.toLocaleDateString('id-ID', optionsDate);
+      
+      const startH = String(now.getHours()).padStart(2, '0');
+      const startM = String(now.getMinutes()).padStart(2, '0');
+      const startVal = `${startH}:${startM}`;
+
+      const endDate = new Date(now.getTime() + 60 * 60 * 1000);
+      const endH = String(endDate.getHours()).padStart(2, '0');
+      const endM = String(endDate.getMinutes()).padStart(2, '0');
+      const endVal = `${endH}:${endM}`;
+
+      const dateEl = document.getElementById('inst-date');
+      const startEl = document.getElementById('inst-time-start');
+      const endEl = document.getElementById('inst-time-end');
+
+      if (dateEl) dateEl.value = dateStr;
+      if (startEl) startEl.value = startVal;
+      if (endEl) endEl.value = endVal;
+
+      window.calculateDurationFromTime('inst-time-start', 'inst-time-end', 'inst-time', 'inst-duration');
+      showToast("Tgl, Jam & Durasi Otomatis Diterapkan!");
+    };
+
+    window.sendInstruction = async function(e) {
+      e.preventDefault();
+      if (!db || !window.AppState.currentUser) {
+        showToast('Koneksi Firebase terputus / belum siap.', true);
+        return;
+      }
+
+      const titleInput = document.getElementById('inst-title');
+      if (!titleInput) return;
+      const title = titleInput.value.trim();
+      if (!title) return;
+
+      const getVal = (id) => {
+        const el = document.getElementById(id);
+        return el ? el.value.trim() : '';
+      };
+
+      const payload = {
+        title,
+        event: getVal('inst-event'),
+        time: getVal('inst-time'),
+        date: getVal('inst-date'),
+        duration: getVal('inst-duration'),
+        location: getVal('inst-location'),
+        pic: getVal('inst-pic'),
+        target: getVal('inst-target') || 'Semua Divisi',
+        priority: getVal('inst-priority'),
+        details: getVal('inst-details'),
+        issuer: window.AppState.userName,
+        status: 'active',
+        createdAt: serverTimestamp(),
+        timestamp: Date.now()
+      };
+
+      try {
+        await addDoc(collection(db, publicDataPath('instructions')), payload);
+        titleInput.value = '';
+        ['inst-event', 'inst-time', 'inst-date', 'inst-duration', 'inst-location', 'inst-pic', 'inst-target', 'inst-priority', 'inst-details', 'inst-time-start', 'inst-time-end'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.value = '';
+        });
+        
+        showToast('Wall Information Berhasil Terkirim ke Firebase!');
+        
+        const priorityVal = getVal('inst-priority');
+        if (priorityVal === 'urgent') {
+          triggerRemoteSound('urgent');
+        } else {
+          triggerRemoteSound('chime');
+        }
+      } catch (err) {
+        console.error("Gagal mengirim informasi ke Firebase:", err);
+        showToast('Gagal mengirim informasi, periksa jaringan.', true);
+      }
+    };
+
+    window.deleteInstruction = async function(docId) {
+      if (!db || !docId) return;
+      if (!confirm("Apakah Anda yakin ingin menghapus informasi ini?")) return;
+
+      try {
+        const docRef = doc(db, publicDataPath('instructions'), docId);
+        await deleteDoc(docRef);
+        showToast("Informasi berhasil dihapus.");
+      } catch (err) {
+        console.error("Gagal menghapus informasi:", err);
+        showToast("Gagal menghapus informasi.", true);
+      }
+    };
+
+    window.openEditInstructionModal = function(docId) {
+      const item = window.AppState.activeInstructions.find(i => i.id === docId);
+      if (!item) return;
+
+      const setVal = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.value = val || '';
+      };
+
+      setVal('edit-inst-id', item.id);
+      setVal('edit-inst-title', item.title);
+      setVal('edit-inst-event', item.event);
+      setVal('edit-inst-date', item.date);
+      setVal('edit-inst-time', item.time);
+      setVal('edit-inst-duration', item.duration);
+      setVal('edit-inst-location', item.location);
+      setVal('edit-inst-pic', item.pic);
+      setVal('edit-inst-target', item.target || 'Semua Divisi');
+      setVal('edit-inst-priority', item.priority);
+      setVal('edit-inst-details', item.details);
+
+      const modal = document.getElementById('edit-instruction-modal');
+      if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+    };
+
+    window.closeEditInstructionModal = function() {
+      const modal = document.getElementById('edit-instruction-modal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    };
+
+    window.saveEditInstruction = async function(e) {
+      if (e) e.preventDefault();
+      if (!db) return;
+
+      const docIdEl = document.getElementById('edit-inst-id');
+      const docId = docIdEl ? docIdEl.value : null;
+      if (!docId) return;
+
+      const getVal = (id) => {
+        const el = document.getElementById(id);
+        return el ? el.value.trim() : '';
+      };
+
+      const updatedPayload = {
+        title: getVal('edit-inst-title'),
+        event: getVal('edit-inst-event'),
+        date: getVal('edit-inst-date'),
+        time: getVal('edit-inst-time'),
+        duration: getVal('edit-inst-duration'),
+        location: getVal('edit-inst-location'),
+        pic: getVal('edit-inst-pic'),
+        target: getVal('edit-inst-target') || 'Semua Divisi',
+        priority: getVal('edit-inst-priority'),
+        details: getVal('edit-inst-details'),
+        updatedAt: serverTimestamp(),
+        updatedBy: window.AppState.userName
+      };
+
+      try {
+        const docRef = doc(db, publicDataPath('instructions'), docId);
+        await updateDoc(docRef, updatedPayload);
+        window.closeEditInstructionModal();
+        showToast("Wall Information berhasil diperbarui!");
+      } catch (err) {
+        console.error("Gagal menyimpan perubahan:", err);
+        showToast("Gagal menyimpan perubahan.", true);
+      }
+    };
+
+    window.markInstructionDone = async function(docId) {
+      if (!db || !docId) return;
+      try {
+        const docRef = doc(db, publicDataPath('instructions'), docId);
+        await updateDoc(docRef, {
+          status: 'completed',
+          completedAt: serverTimestamp(),
+          completedBy: window.AppState.userName
+        });
+        showToast('Informasi ditandai selesai.');
+      } catch (err) {
+        console.error("Gagal memperbarui status:", err);
+      }
+    };
+
+    window.sendChatMessage = async function(inputSourceId) {
+      if (!db || !window.AppState.currentUser) return;
+      const inputEl = document.getElementById(inputSourceId);
+      if (!inputEl) return;
+      const text = inputEl.value.trim();
+      if (!text) return;
+
+      const payload = {
+        text,
+        senderId: window.AppState.currentUser.uid,
+        senderName: window.AppState.userName,
+        role: window.AppState.userRole,
+        createdAt: serverTimestamp(),
+        timestamp: Date.now()
+      };
+
+      try {
+        await addDoc(collection(db, publicDataPath('chat_messages')), payload);
+        inputEl.value = '';
+      } catch (err) {
+        console.error("Gagal mengirim chat:", err);
+      }
+    };
+
+    window.switchTvTab = async function(tabName, syncToFirebase = true) {
+      window.AppState.currentTvTab = tabName;
+
+      const tabs = ['instructions', 'workflow', 'tracker', 'split'];
+      tabs.forEach(t => {
+        const btn = document.getElementById(`tab-btn-${t}`);
+        const mobBtn = document.getElementById(`remote-tab-${t}`);
+        if (btn) {
+          if (t === tabName) {
+            btn.className = "px-3.5 py-1.5 rounded-lg text-xs font-black bg-yellow-400 text-slate-950 shadow flex items-center gap-1.5 transition-all";
+          } else {
+            btn.className = "px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 hover:text-slate-950 hover:bg-yellow-100 flex items-center gap-1.5 transition-all";
+          }
+        }
+        if (mobBtn) {
+          if (t === tabName) {
+            mobBtn.className = "p-2.5 rounded-xl bg-yellow-400 border border-yellow-500 text-slate-950 font-black text-xs flex flex-col items-center justify-center gap-1 shadow-md";
+          } else {
+            mobBtn.className = "p-2.5 rounded-xl bg-white border border-amber-200 text-slate-700 font-semibold text-xs flex flex-col items-center justify-center gap-1 hover:bg-yellow-50 transition-all";
+          }
+        }
+      });
+
+      const viewSplit = document.getElementById('view-split');
+      const viewTracker = document.getElementById('view-tracker');
+      const viewWorkflow = document.getElementById('view-workflow');
+      const viewInstructions = document.getElementById('view-instructions');
+
+      if (viewSplit) viewSplit.classList.add('hidden');
+      if (viewTracker) viewTracker.classList.add('hidden');
+      if (viewWorkflow) viewWorkflow.classList.add('hidden');
+      if (viewInstructions) viewInstructions.classList.add('hidden');
+
+      if (tabName === 'instructions' && viewInstructions) viewInstructions.classList.remove('hidden');
+      if (tabName === 'workflow' && viewWorkflow) viewWorkflow.classList.remove('hidden');
+      if (tabName === 'tracker' && viewTracker) viewTracker.classList.remove('hidden');
+      if (tabName === 'split' && viewSplit) viewSplit.classList.remove('hidden');
+
+      if (syncToFirebase && db && window.AppState.currentUser) {
+        try {
+          const systemStateRef = doc(db, publicDataPath('system_settings'), 'tv_state');
+          await setDoc(systemStateRef, {
+            currentTab: tabName,
+            updatedBy: window.AppState.userName,
+            updatedAt: Date.now()
+          }, { merge: true });
+        } catch (e) {
+          console.error("Gagal sinkronisasi tab:", e);
+        }
+      }
+    };
+
+    window.triggerRemoteSound = async function(soundType = 'chime') {
+      if (!db || !window.AppState.currentUser) {
+        window.playAudioAlert(soundType);
+        return;
+      }
+      try {
+        const systemStateRef = doc(db, publicDataPath('system_settings'), 'tv_state');
+        await setDoc(systemStateRef, {
+          lastTriggeredSound: soundType,
+          soundTimestamp: Date.now()
+        }, { merge: true });
+        showToast(`Sinyal Suara '${soundType.toUpperCase()}' Dikirim Ke TV!`);
+      } catch (e) {
+        window.playAudioAlert(soundType);
+      }
+    };
+
+    window.switchAppMode = function(mode) {
+      window.AppState.activeViewMode = mode;
+      const tvModeContainer = document.getElementById('mode-tv-display');
+      const mobileModeContainer = document.getElementById('mode-mobile-controller');
+      const btnTv = document.getElementById('btn-mode-tv');
+      const btnMobile = document.getElementById('btn-mode-mobile');
+
+      if (mode === 'TV') {
+        tvModeContainer.classList.remove('hidden');
+        mobileModeContainer.classList.add('hidden');
+        btnTv.className = "px-3 py-1.5 rounded-lg text-xs font-black bg-yellow-400 text-slate-950 flex items-center gap-1.5 shadow-md";
+        btnMobile.className = "px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 hover:text-slate-900 flex items-center gap-1.5";
+      } else {
+        tvModeContainer.classList.add('hidden');
+        mobileModeContainer.classList.remove('hidden');
+        btnMobile.className = "px-3 py-1.5 rounded-lg text-xs font-black bg-yellow-400 text-slate-950 flex items-center gap-1.5 shadow-md";
+        btnTv.className = "px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 hover:text-slate-900 flex items-center gap-1.5";
+      }
+    };
+
+    function showToast(msg, isError = false) {
+      const toast = document.getElementById('toast-notification');
+      const toastMsg = document.getElementById('toast-message');
+      if (!toast || !toastMsg) return;
+
+      toastMsg.innerText = msg;
+      toast.className = `fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl text-xs font-black shadow-2xl flex items-center gap-2 transition-all duration-300 transform translate-y-0 ${
+        isError ? 'bg-red-600 text-white' : 'bg-yellow-400 text-slate-950 border border-yellow-500'
+      }`;
+
+      setTimeout(() => {
+        toast.className = 'fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl text-xs font-bold shadow-2xl flex items-center gap-2 transition-all duration-300 transform translate-y-20 opacity-0 pointer-events-none';
+      }, 4000);
+    }
+
+    let watchPositionId = null;
+
+    async function initGeolocationAndPrayer() {
+      const handleCoordsUpdate = async (lat, lng) => {
+        window.AppState.prayerData.lat = lat;
+        window.AppState.prayerData.lng = lng;
+
+        try {
+          const geoRes = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=id`);
+          const geoData = await geoRes.json();
+          const city = geoData.city || geoData.locality || geoData.principalSubdivision || "Lokasi Terdeteksi";
+          window.AppState.prayerData.cityName = `${city}, ${geoData.countryName || 'Indonesia'}`;
+        } catch (e) {
+          window.AppState.prayerData.cityName = `Lokasi (${lat.toFixed(2)}, ${lng.toFixed(2)})`;
+        }
+
+        await fetchPrayerTimes(lat, lng);
+      };
+
+      if ("geolocation" in navigator) {
+        if (watchPositionId !== null) navigator.geolocation.clearWatch(watchPositionId);
+
+        watchPositionId = navigator.geolocation.watchPosition(
+          (position) => {
+            handleCoordsUpdate(position.coords.latitude, position.coords.longitude);
+          },
+          async (error) => {
+            console.warn("Geolocation Error/Denied. Using default Jakarta location:", error);
+            window.AppState.prayerData.cityName = "Jakarta (Default)";
+            await fetchPrayerTimes(-6.2088, 106.8456);
+          },
+          { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }
+        );
+      } else {
+        window.AppState.prayerData.cityName = "Jakarta (Default)";
+        await fetchPrayerTimes(-6.2088, 106.8456);
+      }
+    }
+
+    window.initGeolocationAndPrayer = initGeolocationAndPrayer;
+
+    async function fetchPrayerTimes(lat, lng) {
+      try {
+        const response = await fetch(`https://api.aladhan.com/v1/timings?latitude=${lat}&longitude=${lng}&method=20`);
+        const result = await response.json();
+        
+        if (result && result.data && result.data.timings) {
+          const t = result.data.timings;
+          window.AppState.prayerData.timings = {
+            Subuh: t.Fajr,
+            Dzuhur: t.Dhuhr,
+            Ashar: t.Asr,
+            Maghrib: t.Maghrib,
+            Isya: t.Isha
+          };
+          renderPrayerTimesUI();
+        }
+      } catch (err) {
+        console.error("Gagal mengambil jadwal sholat:", err);
+        const locDisplay = document.getElementById('prayer-geo-location');
+        if (locDisplay) locDisplay.innerText = "📍 Gagal memuat jadwal sholat";
+      }
+    }
+
+    window.fetchPrayerTimes = fetchPrayerTimes;
+
+    function renderPrayerTimesUI() {
+      const locDisplay = document.getElementById('prayer-geo-location');
+      if (locDisplay) {
+        locDisplay.innerHTML = `<i class="fa-solid fa-location-dot text-red-500 animate-bounce mr-1"></i> ${window.AppState.prayerData.cityName}`;
+      }
+
+      const timings = window.AppState.prayerData.timings;
+      if (!timings) return;
+
+      const list = ['Subuh', 'Dzuhur', 'Ashar', 'Maghrib', 'Isya'];
+      list.forEach(name => {
+        const timeEl = document.getElementById(`time-${name.toLowerCase()}`);
+        if (timeEl && timings[name]) {
+          timeEl.innerText = timings[name].split(' ')[0].trim();
+        }
+      });
+    }
+
+    function checkPrayerSchedule(now) {
+      const todayDateStr = now.toDateString();
+      if (window.AppState.lastCheckedDateStr !== todayDateStr) {
+        window.AppState.lastCheckedDateStr = todayDateStr;
+        window.AppState.prayerData.alarm15Triggered = {};
+        window.AppState.prayerData.adhanTriggered = {};
+      }
+
+      const timings = window.AppState.prayerData.timings;
+      if (!timings) return;
+
+      const hrsStr = String(now.getHours()).padStart(2, '0');
+      const minsStr = String(now.getMinutes()).padStart(2, '0');
+      const currentHM = `${hrsStr}:${minsStr}`;
+
+      const list = [
+        { name: 'Subuh', timeStr: timings.Subuh },
+        { name: 'Dzuhur', timeStr: timings.Dzuhur },
+        { name: 'Ashar', timeStr: timings.Ashar },
+        { name: 'Maghrib', timeStr: timings.Maghrib },
+        { name: 'Isya', timeStr: timings.Isya }
+      ];
+
+      let nextPrayer = null;
+
+      for (let i = 0; i < list.length; i++) {
+        const p = list[i];
+        if (!p.timeStr) continue;
+
+        const rawTimeStr = p.timeStr.split(' ')[0].trim();
+        const [pHour, pMin] = rawTimeStr.split(':').map(Number);
+        
+        const cleanTimeStr = `${String(pHour).padStart(2, '0')}:${String(pMin).padStart(2, '0')}`;
+
+        const pDate = new Date(now);
+        pDate.setHours(pHour, pMin, 0, 0);
+
+        const warningDate = new Date(pDate.getTime() - 15 * 60 * 1000);
+        const warnHour = String(warningDate.getHours()).padStart(2, '0');
+        const warnMin = String(warningDate.getMinutes()).padStart(2, '0');
+        const warnHM = `${warnHour}:${warnMin}`;
+
+        if (currentHM === warnHM && !window.AppState.prayerData.alarm15Triggered[p.name]) {
+          window.AppState.prayerData.alarm15Triggered[p.name] = true;
+          window.playAudioAlert('urgent');
+          showToast(`⚠️ PENGINGAT 15 MENIT: Persiapan Sholat ${p.name} (Adzan pukul ${cleanTimeStr})!`, true);
+        }
+
+        if (currentHM === cleanTimeStr && !window.AppState.prayerData.adhanTriggered[p.name]) {
+          window.AppState.prayerData.adhanTriggered[p.name] = true;
+          
+          const modal = document.getElementById('adhan-alert-modal');
+          const title = document.getElementById('modal-adhan-title');
+          const detail = document.getElementById('modal-adhan-detail');
+          const timerText = document.getElementById('modal-adhan-timer');
+          
+          if (modal && title) {
+            title.innerText = `WAKTU ADZAN ${p.name.toUpperCase()}`;
+            detail.innerText = `Telah memasuki waktu Adzan Sholat ${p.name} (${cleanTimeStr}) untuk daerah ${window.AppState.prayerData.cityName}. Selamat Menunaikan Ibadah Sholat. Suara adzan Makkah berkumandang lengkap.`;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+          }
+
+          window.playRealAdhan(p.name);
+
+          // Auto-close notification modal after 5 minutes (300 seconds)
+          if (adhanAutoDismissTimer) clearTimeout(adhanAutoDismissTimer);
+          if (adhanCountdownInterval) clearInterval(adhanCountdownInterval);
+
+          let secondsLeft = 300; // 5 Menit
+          const updateTimerDisplay = () => {
+            const m = Math.floor(secondsLeft / 60);
+            const s = secondsLeft % 60;
+            if (timerText) {
+              if (isAdhanPlayingFully) {
+                timerText.innerText = `🕌 Lafadz Adzan ${p.name} berkumandang (Notifikasi otomatis tertutup dalam ${m}:${s < 10 ? '0' : ''}${s})`;
+              } else {
+                timerText.innerText = `Notifikasi otomatis tertutup dalam ${m}:${s < 10 ? '0' : ''}${s}`;
+              }
+            }
+          };
+          updateTimerDisplay();
+
+          adhanCountdownInterval = setInterval(() => {
+            secondsLeft--;
+            if (secondsLeft <= 0) {
+              clearInterval(adhanCountdownInterval);
+              adhanCountdownInterval = null;
+            } else {
+              updateTimerDisplay();
+            }
+          }, 1000);
+
+          adhanAutoDismissTimer = setTimeout(() => {
+            window.stopAdhanAudio(false);
+          }, 300000); // 5 Menit = 300,000 ms
+        }
+
+        if (pDate > now && !nextPrayer) {
+          nextPrayer = { name: p.name, timeStr: cleanTimeStr, date: pDate };
+        }
+
+        const card = document.getElementById(`card-prayer-${p.name.toLowerCase()}`);
+        if (card) {
+          if (nextPrayer && nextPrayer.name === p.name) {
+            card.className = "px-4 py-2.5 rounded-2xl bg-gradient-to-b from-yellow-300 to-yellow-500 text-slate-950 font-black border-2 border-yellow-300 shadow-xl flex flex-col items-center justify-center transition-all scale-105 animate-pulse-slow";
+          } else {
+            card.className = "px-4 py-2.5 rounded-2xl bg-black/60 text-yellow-300 font-extrabold border border-yellow-500/40 flex flex-col items-center justify-center transition-all hover:bg-black/80";
+          }
+        }
+      }
+
+      if (nextPrayer) {
+        const diffMs = nextPrayer.date - now;
+        const hrs = Math.floor(diffMs / (1000 * 60 * 60)).toString().padStart(2, '0');
+        const mins = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60)).toString().padStart(2, '0');
+        const secs = Math.floor((diffMs % (1000 * 60)) / 1000).toString().padStart(2, '0');
+        
+        const cdEl = document.getElementById('prayer-countdown');
+        if (cdEl) cdEl.innerText = `Adzan ${nextPrayer.name} dalam: ${hrs}:${mins}:${secs}`;
+      } else {
+        const cdEl = document.getElementById('prayer-countdown');
+        if (cdEl) cdEl.innerText = `Menunggu Jadwal Sholat Besok`;
+      }
+    }
+
+    function updateClock() {
+      const clockEl = document.getElementById('live-clock');
+      const dateEl = document.getElementById('live-date');
+      const now = new Date();
+
+      if (clockEl) {
+        clockEl.innerText = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      }
+      if (dateEl) {
+        dateEl.innerText = now.toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+      }
+
+      checkPrayerSchedule(now);
+    }
+
+    window.toggleSound = function() {
+      window.AppState.soundEnabled = !window.AppState.soundEnabled;
+      const icon = document.getElementById('sound-icon');
+      if (icon) {
+        icon.className = window.AppState.soundEnabled ? "fa-solid fa-volume-high text-amber-700" : "fa-solid fa-volume-xmark text-slate-400";
+      }
+      showToast(window.AppState.soundEnabled ? 'Suara Alert diaktifkan' : 'Suara Alert dibisukan');
+    };
+
+    window.onload = function() {
+      initAppAuth();
+      window.initGeolocationAndPrayer();
+      setInterval(updateClock, 1000);
+      updateClock();
+
+      document.getElementById('chat-input-tv')?.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') window.sendChatMessage('chat-input-tv');
+      });
+      document.getElementById('chat-input-mobile')?.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') window.sendChatMessage('chat-input-mobile');
+      });
+    };
+  </script>
+
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-yellow-300 px-4 py-2.5 shadow-sm">
+    <div class="max-w-[1920px] mx-auto flex flex-wrap items-center justify-between gap-3">
+      
+      <div class="flex items-center gap-3">
+        <div>
+          <h1 class="font-black text-lg tracking-wide text-slate-900">
+            COMMAND CENTER
+          </h1>
+          <p class="text-[11px] text-amber-900 font-semibold uppercase tracking-wider">PT Minum Rempah Indonesia</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5">
+
+        <button id="audio-unlock-status" onclick="window.unlockBrowserAudio(); window.playAudioAlert('chime');" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-yellow-400 text-slate-950 font-black text-xs shadow border border-yellow-500 animate-pulse">
+          <i class="fa-solid fa-volume-high"></i>
+          <span>Klik Untuk Aktifkan Suara Adzan</span>
+        </button>
+        
+        <div class="bg-amber-100/80 p-1 rounded-xl border border-yellow-300 flex items-center gap-1 shadow-inner">
+          <button id="btn-mode-tv" onclick="window.switchAppMode('TV')" class="px-3 py-1.5 rounded-lg text-xs font-black bg-yellow-400 text-slate-950 flex items-center gap-1.5 shadow-md">
+            <i class="fa-solid fa-tv"></i>
+            <span class="hidden sm:inline">Layar TV Display</span>
+          </button>
+          <button id="btn-mode-mobile" onclick="window.switchAppMode('MOBILE')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 hover:text-slate-950 flex items-center gap-1.5">
+            <i class="fa-solid fa-mobile-screen-button"></i>
+            <span class="hidden sm:inline">Remote Control HP</span>
+          </button>
+        </div>
+
+        <div id="auth-status-badge" class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-100 text-amber-900 border border-yellow-400 text-xs font-bold shadow-sm">
+          <span class="w-2 h-2 rounded-full bg-amber-600 animate-ping"></span>
+          <span id="auth-status-text">Menghubungkan...</span>
+        </div>
+
+        <button onclick="window.toggleSound()" title="Toggle Sound Chime" class="w-9 h-9 rounded-xl bg-amber-100 hover:bg-amber-200 border border-yellow-400 text-amber-900 flex items-center justify-center transition-all shadow-sm">
+          <i id="sound-icon" class="fa-solid fa-volume-high text-amber-800"></i>
+        </button>
+
+        <div class="text-right hidden sm:block pl-2 border-l border-amber-200">
+          <div id="live-clock" class="text-xs font-black text-amber-900 tracking-wider">00:00:00</div>
+          <div id="live-date" class="text-[10px] text-slate-600 font-medium">--</div>
+        </div>
+      </div>
+
+    </div>
+  </header>
+
+  <div class="bg-slate-950 border-b-2 border-yellow-500 text-yellow-400 px-4 py-3.5 shadow-xl relative z-10">
+    <div class="max-w-[1920px] mx-auto flex flex-col lg:flex-row items-center justify-between gap-4">
+      
+      <div class="flex items-center gap-3 shrink-0">
+        <div class="w-10 h-10 rounded-2xl bg-yellow-400 text-slate-950 flex items-center justify-center text-xl font-black shadow-lg">
+          <i class="fa-solid fa-mosque"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-0.5 bg-yellow-400 text-slate-950 font-black text-[11px] rounded-md tracking-wider uppercase shadow">
+              JADWAL SHOLAT HARI INI
+            </span>
+            <span class="text-xs font-bold text-emerald-400 flex items-center gap-1">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span> 
+            </span>
+          </div>
+          <div id="prayer-geo-location" class="text-sm font-black text-yellow-300 flex items-center gap-1 mt-0.5">
+            <i class="fa-solid fa-spinner fa-spin text-amber-400 mr-1"></i> Memuat Lokasi Realtime...
+          </div>
+        </div>
+        <button onclick="window.initGeolocationAndPrayer()" title="Refresh Geo Location Presisi" class="p-2 bg-yellow-400/20 hover:bg-yellow-400/40 text-yellow-300 rounded-xl transition-all ml-1">
+          <i class="fa-solid fa-arrows-rotate text-sm"></i>
+        </button>
+      </div>
+
+      <!-- Prominent Enlarged Prayer Times Grid -->
+      <div class="flex items-center gap-2.5 overflow-x-auto max-w-full py-1">
+        <div id="card-prayer-subuh" class="px-4 py-2.5 rounded-2xl bg-black/60 text-yellow-300 font-extrabold border border-yellow-500/40 flex flex-col items-center justify-center shrink-0 min-w-[100px] shadow-md">
+          <span class="text-[10px] uppercase tracking-widest text-yellow-200/80 font-bold">Subuh</span>
+          <span id="time-subuh" class="text-lg sm:text-xl font-black tracking-tight text-white">--:--</span>
+        </div>
+        <div id="card-prayer-dzuhur" class="px-4 py-2.5 rounded-2xl bg-black/60 text-yellow-300 font-extrabold border border-yellow-500/40 flex flex-col items-center justify-center shrink-0 min-w-[100px] shadow-md">
+          <span class="text-[10px] uppercase tracking-widest text-yellow-200/80 font-bold">Dzuhur</span>
+          <span id="time-dzuhur" class="text-lg sm:text-xl font-black tracking-tight text-white">--:--</span>
+        </div>
+        <div id="card-prayer-ashar" class="px-4 py-2.5 rounded-2xl bg-black/60 text-yellow-300 font-extrabold border border-yellow-500/40 flex flex-col items-center justify-center shrink-0 min-w-[100px] shadow-md">
+          <span class="text-[10px] uppercase tracking-widest text-yellow-200/80 font-bold">Ashar</span>
+          <span id="time-ashar" class="text-lg sm:text-xl font-black tracking-tight text-white">--:--</span>
+        </div>
+        <div id="card-prayer-maghrib" class="px-4 py-2.5 rounded-2xl bg-black/60 text-yellow-300 font-extrabold border border-yellow-500/40 flex flex-col items-center justify-center shrink-0 min-w-[100px] shadow-md">
+          <span class="text-[10px] uppercase tracking-widest text-yellow-200/80 font-bold">Maghrib</span>
+          <span id="time-maghrib" class="text-lg sm:text-xl font-black tracking-tight text-white">--:--</span>
+        </div>
+        <div id="card-prayer-isya" class="px-4 py-2.5 rounded-2xl bg-black/60 text-yellow-300 font-extrabold border border-yellow-500/40 flex flex-col items-center justify-center shrink-0 min-w-[100px] shadow-md">
+          <span class="text-[10px] uppercase tracking-widest text-yellow-200/80 font-bold">Isya</span>
+          <span id="time-isya" class="text-lg sm:text-xl font-black tracking-tight text-white">--:--</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3 shrink-0">
+        <div id="prayer-countdown" class="text-xs sm:text-sm font-black text-amber-200 bg-amber-950/90 border border-yellow-500/50 px-4 py-2 rounded-2xl shadow-md">
+          Hitung mundur...
+        </div>
+        <button onclick="window.playRealAdhan('Tes MP3 Asli')" title="Uji Coba Suara Adzan MP3 Asli" class="px-3.5 py-2 bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-black text-xs rounded-2xl flex items-center gap-1.5 transition-all shadow-lg hover:scale-105">
+          <i class="fa-solid fa-volume-high text-sm"></i> Tes Adzan MP3
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="bg-yellow-400 border-b border-yellow-500 overflow-hidden py-1.5 flex items-center relative z-30 shadow-sm">
+    <div class="px-3 bg-slate-950 text-yellow-300 font-black text-[11px] tracking-wider uppercase py-0.5 z-10 flex items-center gap-1.5 shadow-md shrink-0 rounded-r-md">
+      <i class="fa-solid fa-bullhorn text-yellow-400 animate-pulse"></i> INSTRUKSI BROADCAST:
+    </div>
+    <div class="overflow-hidden w-full relative flex items-center">
+      <div id="ticker-content" class="whitespace-nowrap animate-ticker-slow text-xs font-black text-slate-950 flex items-center">
+        <span class="inline-flex items-center gap-2 mx-8 text-slate-950 font-black">
+          <i class="fa-solid fa-circle-check text-emerald-800"></i> Terhubung ke Command Center PT Minum Rempah Indonesia...
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <div id="dashboard-banner" class="border-b border-yellow-500/30 bg-black text-yellow-400 px-4 py-3 shadow-md transition-all relative z-20">
+    <div class="max-w-[1920px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div class="flex items-center gap-3 w-full sm:w-auto">
+        <span id="banner-display-tag" class="px-2.5 py-1 bg-yellow-400 text-slate-950 font-black text-[11px] rounded-lg tracking-wider uppercase shadow-sm shrink-0">
+          PENGUMUMAN UTAMA
+        </span>
+        <div class="flex-1">
+          <h2 id="banner-display-title" class="text-xs sm:text-sm font-black tracking-tight leading-snug text-yellow-400">
+            Selamat Datang di Command Center PT Minum Rempah Indonesia
+          </h2>
+          <p id="banner-display-details" class="text-[11px] text-yellow-200/90 font-semibold line-clamp-1">
+            Pastikan seluruh standar operational outlet dan pemantauan tracker berjalan secara optimal.
+          </p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <img id="banner-display-image" src="" alt="Banner Preview" class="hidden h-9 w-auto max-w-[120px] object-cover rounded-lg border border-yellow-500/40 shadow-sm">
+      </div>
+    </div>
+  </div>
+
+  <!-- Embedded Adhan Audio Player Source -->
+  <audio id="adhan-audio-player" class="hidden" preload="auto" src="https://raw.githubusercontent.com/achaudhry/adhan/master/Adhan-Makkah.mp3"></audio>
+
+  <main class="flex-1 max-w-[1920px] w-full mx-auto p-3 sm:p-4 md:p-6 flex flex-col gap-4">
+
+    <!-- MODE 1: TV DISPLAY MODE -->
+    <div id="mode-tv-display" class="flex-1 flex flex-col gap-4">
+      
+      <div class="flex items-center justify-between flex-wrap gap-2 bg-white/80 p-2 rounded-2xl border border-yellow-300 shadow-sm">
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button id="tab-btn-instructions" onclick="window.switchTvTab('instructions')" class="px-3.5 py-1.5 rounded-lg text-xs font-black bg-yellow-400 text-slate-950 shadow flex items-center gap-1.5 transition-all">
+            <i class="fa-solid fa-list-check text-blue-600"></i> Wall Information
+          </button>
+          <button id="tab-btn-workflow" onclick="window.switchTvTab('workflow')" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 hover:text-slate-950 hover:bg-yellow-100 flex items-center gap-1.5 transition-all">
+            <i class="fa-solid fa-diagram-project text-amber-700"></i> Workflow Communication
+          </button>
+          <button id="tab-btn-tracker" onclick="window.switchTvTab('tracker')" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 hover:text-slate-950 hover:bg-yellow-100 flex items-center gap-1.5 transition-all">
+            <i class="fa-solid fa-chart-line text-amber-600"></i> MRI Daily Tracker
+          </button>
+          <button id="tab-btn-split" onclick="window.switchTvTab('split')" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 hover:text-slate-950 hover:bg-yellow-100 flex items-center gap-1.5 transition-all">
+            <i class="fa-solid fa-columns text-amber-800"></i> Dual Split View
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <a href="https://mridailytracker.netlify.app/" target="_blank" class="text-xs font-bold text-amber-900 hover:text-amber-600 flex items-center gap-1 transition-all">
+            <i class="fa-solid fa-arrow-up-right-from-square"></i> Tracker
+          </a>
+          <span class="text-amber-300">•</span>
+          <a href="https://mriworkflowcommunication.netlify.app/" target="_blank" class="text-xs font-bold text-amber-900 hover:text-amber-600 flex items-center gap-1 transition-all">
+            <i class="fa-solid fa-arrow-up-right-from-square"></i> Workflow
+          </a>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1 min-h-[650px]">
+        
+        <div class="lg:col-span-8 flex flex-col gap-4 min-h-[500px]">
+
+          <!-- VIEW 1: WALL INFORMATION FULLSCREEN -->
+          <div id="view-instructions" class="glass-card rounded-2xl p-4 flex flex-col gap-3 border border-yellow-300 h-full min-h-[600px]">
+            <div class="flex items-center justify-between pb-2 border-b border-amber-200">
+              <h3 class="font-black text-base text-slate-900 flex items-center gap-2">
+                <i class="fa-solid fa-list-check text-amber-600"></i> Command Center Wall - Wall Information & Jadwal Harian
+              </h3>
+              <span id="active-instructions-count" class="px-2.5 py-1 rounded-full bg-yellow-400 text-slate-950 font-black text-xs">0 Aktif</span>
+            </div>
+            <div id="instructions-container-tv" class="grid grid-cols-1 md:grid-cols-2 gap-3 overflow-y-auto max-h-[580px] p-1">
+            </div>
+          </div>
+
+          <!-- VIEW 2: FULL WORKFLOW VIEW -->
+          <div id="view-workflow" class="hidden glass-card rounded-2xl p-3 flex flex-col gap-2 border border-yellow-300 h-full min-h-[600px]">
+            <div class="flex items-center justify-between pb-2 border-b border-amber-200">
+              <h3 class="font-black text-sm text-amber-900 flex items-center gap-2">
+                <i class="fa-solid fa-diagram-project"></i> MRI Workflow Communication - Monitor Fullscreen
+              </h3>
+              <a href="https://mriworkflowcommunication.netlify.app/" target="_blank" class="text-xs px-3 py-1 rounded bg-amber-500 text-white font-black">
+                Buka Link Langsung <i class="fa-solid fa-external-link ml-1"></i>
+              </a>
+            </div>
+            <div class="iframe-wrapper flex-1 bg-white rounded-xl border border-amber-200">
+              <iframe src="https://mriworkflowcommunication.netlify.app/" title="MRI Workflow Communication Full"></iframe>
+            </div>
+          </div>
+
+          <!-- VIEW 3: FULL TRACKER VIEW -->
+          <div id="view-tracker" class="hidden glass-card rounded-2xl p-3 flex flex-col gap-2 border border-yellow-300 h-full min-h-[600px]">
+            <div class="flex items-center justify-between pb-2 border-b border-amber-200">
+              <h3 class="font-black text-sm text-amber-900 flex items-center gap-2">
+                <i class="fa-solid fa-chart-line"></i> MRI Daily Tracker - Monitor Fullscreen
+              </h3>
+              <a href="https://mridailytracker.netlify.app/" target="_blank" class="text-xs px-3 py-1 rounded bg-yellow-400 text-slate-950 font-black">
+                Buka Link Langsung <i class="fa-solid fa-external-link ml-1"></i>
+              </a>
+            </div>
+            <div class="iframe-wrapper flex-1 bg-white rounded-xl border border-amber-200">
+              <iframe src="https://mridailytracker.netlify.app/" title="MRI Daily Tracker Full"></iframe>
+            </div>
+          </div>
+
+          <!-- VIEW 4: DUAL SPLIT VIEW -->
+          <div id="view-split" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-4 h-full min-h-[600px]">
+            <div class="glass-card rounded-2xl p-3 flex flex-col gap-2 border border-yellow-300 relative group">
+              <div class="flex items-center justify-between pb-2 border-b border-amber-200">
+                <div class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-amber-600 animate-pulse"></span>
+                  <h3 class="font-black text-xs uppercase tracking-wider text-slate-900 flex items-center gap-1.5">
+                    <i class="fa-solid fa-diagram-project text-amber-700"></i> Workflow Communication
+                  </h3>
+                </div>
+                <a href="https://mriworkflowcommunication.netlify.app/" target="_blank" class="text-[11px] font-bold px-2 py-0.5 rounded bg-yellow-100 text-amber-900 hover:bg-yellow-200 transition-all">
+                  Buka Tab Terpisah <i class="fa-solid fa-external-link ml-1 text-[9px]"></i>
+                </a>
+              </div>
+              <div class="iframe-wrapper flex-1 bg-white rounded-xl border border-amber-200 shadow-inner">
+                <iframe src="https://mriworkflowcommunication.netlify.app/" title="MRI Workflow Communication" loading="lazy"></iframe>
+              </div>
+            </div>
+
+            <div class="glass-card rounded-2xl p-3 flex flex-col gap-2 border border-yellow-300 relative group">
+              <div class="flex items-center justify-between pb-2 border-b border-amber-200">
+                <div class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"></span>
+                  <h3 class="font-black text-xs uppercase tracking-wider text-slate-900 flex items-center gap-1.5">
+                    <i class="fa-solid fa-chart-pie text-amber-600"></i> MRI Daily Tracker
+                  </h3>
+                </div>
+                <a href="https://mridailytracker.netlify.app/" target="_blank" class="text-[11px] font-bold px-2 py-0.5 rounded bg-yellow-100 text-amber-900 hover:bg-yellow-200 transition-all">
+                  Buka Tab Terpisah <i class="fa-solid fa-external-link ml-1 text-[9px]"></i>
+                </a>
+              </div>
+              <div class="iframe-wrapper flex-1 bg-white rounded-xl border border-amber-200 shadow-inner">
+                <iframe src="https://mridailytracker.netlify.app/" title="MRI Daily Tracker" loading="lazy"></iframe>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Side Section: Wall Info Preview & Live Chat -->
+        <div class="lg:col-span-4 flex flex-col gap-4">
+          <div class="glass-card rounded-2xl p-4 border border-yellow-300 flex flex-col h-[320px]">
+            <div class="flex items-center justify-between pb-2.5 mb-2 border-b border-amber-200">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-red-500 animate-ping"></span>
+                <h3 class="font-black text-xs uppercase tracking-wider text-slate-900 flex items-center gap-1.5">
+                  <i class="fa-solid fa-bolt text-amber-600"></i> Wall Information
+                </h3>
+              </div>
+              <button onclick="window.switchTvTab('instructions')" class="text-[11px] text-amber-900 hover:underline font-bold">Lihat Semua</button>
+            </div>
+            <div id="instructions-container-tv-side" class="flex-1 overflow-y-auto space-y-2.5 pr-1">
+            </div>
+          </div>
+
+          <div class="glass-card rounded-2xl p-4 border border-yellow-300 flex flex-col flex-1 min-h-[300px]">
+            <div class="flex items-center justify-between pb-2.5 mb-2 border-b border-amber-200">
+              <div class="flex items-center gap-2">
+                <i class="fa-solid fa-comment-dots text-amber-600"></i>
+                <h3 class="font-black text-xs uppercase tracking-wider text-slate-900">
+                  Live Chat Command Center
+                </h3>
+              </div>
+              <span class="text-[10px] px-2 py-0.5 rounded bg-yellow-400 text-slate-950 font-black">Realtime</span>
+            </div>
+            <div id="chat-messages-tv" class="flex-1 overflow-y-auto p-1 space-y-2 text-xs">
+            </div>
+            <div class="mt-2 pt-2 border-t border-amber-200 flex items-center gap-2">
+              <input id="chat-input-tv" type="text" placeholder="Ketik pesan..." class="flex-1 bg-white border border-amber-300 rounded-xl px-3 py-2 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-yellow-500 transition-all font-medium">
+              <button onclick="window.sendChatMessage('chat-input-tv')" class="px-3 py-2 bg-yellow-400 hover:bg-yellow-300 text-slate-950 rounded-xl text-xs font-black transition-all shadow">
+                <i class="fa-solid fa-paper-plane"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- MODE 2: MOBILE REMOTE CONTROLLER MODE -->
+    <div id="mode-mobile-controller" class="hidden flex-1 max-w-lg mx-auto w-full flex flex-col gap-4 pb-12">
+      <div class="glass-card-amber rounded-2xl p-4 border border-yellow-400 text-center shadow">
+        <div class="w-12 h-12 mx-auto rounded-2xl bg-yellow-400 text-slate-950 flex items-center justify-center text-2xl mb-2 font-bold shadow-md">
+          <i class="fa-solid fa-mobile-screen-button"></i>
+        </div>
+        <h2 class="font-black text-slate-900 text-lg">REMOTE CONTROL HP</h2>
+        <p class="text-xs text-slate-700 mt-1 font-medium">Kendalikan Layar TV Command Center, Edit Banner Dashboard, Ticker Broadcast & Wall Information secara Realtime.</p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div class="glass-card rounded-2xl p-3.5 border border-yellow-300 flex flex-col justify-between gap-2 shadow-sm">
+          <div>
+            <h3 class="text-xs font-black uppercase tracking-wider text-slate-900 flex items-center gap-1">
+              <i class="fa-solid fa-bullhorn text-amber-600"></i> Edit Broadcast
+            </h3>
+            <p class="text-[10px] text-slate-600 mt-0.5 font-medium line-clamp-2">Ubah teks running ticker broadcast atas.</p>
+          </div>
+          <button onclick="window.openTickerModal()" class="w-full py-2 bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-black rounded-xl text-xs transition-all shadow border border-yellow-500 flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-pen-to-square"></i> Edit Ticker
+          </button>
+        </div>
+
+        <div class="glass-card rounded-2xl p-3.5 border border-yellow-300 flex flex-col justify-between gap-2 shadow-sm">
+          <div>
+            <h3 class="text-xs font-black uppercase tracking-wider text-slate-900 flex items-center gap-1">
+              <i class="fa-solid fa-pen-to-square text-amber-600"></i> Edit Banner
+            </h3>
+            <p class="text-[10px] text-slate-600 mt-0.5 font-medium line-clamp-2">Ubah pengumuman utama dashboard TV.</p>
+          </div>
+          <button onclick="window.openBannerModal()" class="w-full py-2 bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-black rounded-xl text-xs transition-all shadow border border-yellow-500 flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-pen-to-square"></i> Edit Banner
+          </button>
+        </div>
+      </div>
+
+      <div class="glass-card rounded-2xl p-4 border border-yellow-300">
+        <h3 class="text-xs font-black uppercase tracking-wider text-slate-800 mb-3 flex items-center justify-between">
+          <span><i class="fa-solid fa-display text-amber-600 mr-1.5"></i> Kontrol Layar TV Display</span>
+        </h3>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="remote-tab-instructions" onclick="window.switchTvTab('instructions')" class="p-2.5 rounded-xl bg-yellow-400 border border-yellow-500 text-slate-950 font-black text-xs flex flex-col items-center justify-center gap-1 shadow-md">
+            <i class="fa-solid fa-list-check text-base text-blue-600"></i> Wall Information
+          </button>
+          <button id="remote-tab-workflow" onclick="window.switchTvTab('workflow')" class="p-2.5 rounded-xl bg-white border border-amber-200 text-slate-700 font-semibold text-xs flex flex-col items-center justify-center gap-1 hover:bg-yellow-50 transition-all">
+            <i class="fa-solid fa-diagram-project text-base text-amber-700"></i> Workflow App
+          </button>
+          <button id="remote-tab-tracker" onclick="window.switchTvTab('tracker')" class="p-2.5 rounded-xl bg-white border border-amber-200 text-slate-700 font-semibold text-xs flex flex-col items-center justify-center gap-1 hover:bg-yellow-50 transition-all">
+            <i class="fa-solid fa-chart-line text-base text-amber-600"></i> Daily Tracker
+          </button>
+          <button id="remote-tab-split" onclick="window.switchTvTab('split')" class="p-2.5 rounded-xl bg-white border border-amber-200 text-slate-700 font-semibold text-xs flex flex-col items-center justify-center gap-1 hover:bg-yellow-50 transition-all">
+            <i class="fa-solid fa-columns text-base text-amber-600"></i> Dual Split View
+          </button>
+        </div>
+
+        <div class="mt-3 pt-3 border-t border-amber-200 flex items-center justify-between gap-2">
+          <span class="text-xs text-slate-700 font-bold">Bunyikan Bel TV:</span>
+          <div class="flex items-center gap-2">
+            <button onclick="window.triggerRemoteSound('chime')" class="px-3 py-1.5 bg-yellow-100 hover:bg-yellow-200 text-slate-900 border border-yellow-400 rounded-lg text-xs font-bold flex items-center gap-1 transition-all">
+              <i class="fa-solid fa-bell text-amber-700"></i> Ping
+            </button>
+            <button onclick="window.triggerRemoteSound('urgent')" class="px-3 py-1.5 bg-red-100 hover:bg-red-200 text-red-800 border border-red-300 rounded-lg text-xs font-black flex items-center gap-1 transition-all">
+              <i class="fa-solid fa-triangle-exclamation text-red-600"></i> Siren
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass-card rounded-2xl p-4 border border-yellow-300">
+        <h3 class="text-xs font-black uppercase tracking-wider text-slate-900 mb-3 flex items-center gap-2">
+          <i class="fa-solid fa-paper-plane text-amber-600"></i> Kirim Wall Information & Jadwal Harian
+        </h3>
+
+        <form onsubmit="window.sendInstruction(event)" class="space-y-3">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Judul Informasi / Perintah *</label>
+            <input id="inst-title" type="text" placeholder="Ketikkan judul informasi / pengumuman..." required class="w-full bg-white border border-amber-300 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-yellow-500 transition-all font-medium">
+          </div>
+
+          <div class="p-3 bg-yellow-50/80 rounded-xl border border-yellow-300 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-[11px] font-extrabold text-amber-950 uppercase tracking-wider flex items-center gap-1">
+                <i class="fa-solid fa-calendar-days text-amber-700"></i> Detail Jadwal & Acara Harian
+              </div>
+              <button type="button" onclick="window.autoFillDateTime()" class="px-2.5 py-1 bg-yellow-400 hover:bg-yellow-300 text-slate-950 text-[10px] font-black rounded-lg shadow transition-all flex items-center gap-1">
+                <i class="fa-solid fa-wand-magic-sparkles"></i> Auto-Fill Saat Ini
+              </button>
+            </div>
+
+            <div>
+              <label class="block text-[10px] font-bold text-slate-700 mb-0.5">Nama Acara / Kegiatan</label>
+              <input id="inst-event" type="text" placeholder="Contoh: Meeting Evaluasi Omset Outlet" class="w-full bg-white border border-amber-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-yellow-500 font-medium">
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[10px] font-bold text-slate-700 mb-0.5">Hari, Tanggal & Tahun</label>
+                <input id="inst-date" type="text" placeholder="Contoh: Sabtu, 1 Agt 2026" class="w-full bg-white border border-amber-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-yellow-500 font-medium">
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-700 mb-0.5">Jam Mulai & Jam Selesai</label>
+                <div class="flex items-center gap-1">
+                  <input id="inst-time-start" type="time" onchange="window.calculateDurationFromTime('inst-time-start', 'inst-time-end', 'inst-time', 'inst-duration')" class="w-1/2 bg-white border border-amber-300 rounded-lg px-1.5 py-1 text-xs text-slate-900 font-bold focus:outline-none focus:border-yellow-500">
+                  <span class="text-xs text-slate-500 font-bold">-</span>
+                  <input id="inst-time-end" type="time" onchange="window.calculateDurationFromTime('inst-time-start', 'inst-time-end', 'inst-time', 'inst-duration')" class="w-1/2 bg-white border border-amber-300 rounded-lg px-1.5 py-1 text-xs text-slate-900 font-bold focus:outline-none focus:border-yellow-500">
+                </div>
+                <input id="inst-time" type="hidden">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="block text-[10px] font-bold text-slate-700 mb-0.5">Durasi (Otomatis)</label>
+                <input id="inst-duration" type="text" readonly placeholder="Otomatis" class="w-full bg-amber-100/70 border border-amber-300 rounded-lg px-2 py-1.5 text-xs text-amber-950 font-black">
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-700 mb-0.5">Tempat / Lokasi</label>
+                <input id="inst-location" type="text" placeholder="Contoh: Ruang CC" class="w-full bg-white border border-amber-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-yellow-500 font-medium">
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-700 mb-0.5">PIC / Penanggung Jawab</label>
+                <input id="inst-pic" type="text" placeholder="Contoh: Bpk. Herman" class="w-full bg-white border border-amber-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-yellow-500 font-medium">
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Target Divisi / Penerima</label>
+              <input id="inst-target" type="text" placeholder="Tuliskan target (misal: Semua Divisi, Outlet, dll)" class="w-full bg-white border border-amber-300 rounded-xl px-3 py-2 text-xs text-slate-900 font-medium focus:outline-none focus:border-yellow-500 transition-all">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Tingkat Prioritas (Opsional)</label>
+              <select id="inst-priority" class="w-full bg-white border border-amber-300 rounded-xl px-2.5 py-2 text-xs text-slate-900 font-medium focus:outline-none focus:border-yellow-500 transition-all">
+                <option value="">-- Tanpa Prioritas Khusus --</option>
+                <option value="normal">Normal</option>
+                <option value="urgent">URGENT (Alert Siren)</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Detail Rincian (Opsional)</label>
+            <textarea id="inst-details" rows="2" placeholder="Tulis rincian tambahan..." class="w-full bg-white border border-amber-300 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-yellow-500 transition-all font-medium"></textarea>
+          </div>
+
+          <button type="submit" class="w-full py-2.5 bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-black rounded-xl text-xs shadow-md transition-all flex items-center justify-center gap-2">
+            <i class="fa-solid fa-paper-plane"></i> KIRIM INFORMASI / JADWAL KE LAYAR TV
+          </button>
+        </form>
+      </div>
+
+      <div class="glass-card rounded-2xl p-4 border border-yellow-300">
+        <h3 class="text-xs font-black uppercase tracking-wider text-slate-900 mb-2 flex items-center gap-2">
+          <i class="fa-solid fa-comments text-amber-600"></i> Obrolan Tim Ops
+        </h3>
+        <div id="chat-messages-mobile" class="h-48 overflow-y-auto p-1 space-y-2 text-xs bg-amber-50/50 rounded-xl border border-amber-200 mb-2">
+        </div>
+        <div class="flex items-center gap-2">
+          <input id="chat-input-mobile" type="text" placeholder="Ketik pesan remote..." class="flex-1 bg-white border border-amber-300 rounded-xl px-3 py-2 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-yellow-500 transition-all font-medium">
+          <button onclick="window.sendChatMessage('chat-input-mobile')" class="px-3.5 py-2 bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-black rounded-xl text-xs transition-all shadow">
+            <i class="fa-solid fa-paper-plane"></i>
+          </button>
+        </div>
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- MODAL: EDIT WALL INFORMATION ITEM -->
+  <div id="edit-instruction-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-md items-center justify-center p-4">
+    <div class="bg-white max-w-lg w-full rounded-3xl p-5 border border-yellow-400 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 mb-3 border-b border-amber-200">
+        <h3 class="font-black text-slate-900 text-sm flex items-center gap-2">
+          <i class="fa-solid fa-pen-to-square text-amber-600"></i> Edit Wall Information / Jadwal Harian
+        </h3>
+        <button onclick="window.closeEditInstructionModal()" class="w-7 h-7 rounded-full bg-slate-100 text-slate-600 hover:bg-red-100 hover:text-red-600 text-xs font-bold transition-all">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form onsubmit="window.saveEditInstruction(event)" class="space-y-3">
+        <input type="hidden" id="edit-inst-id">
+
+        <div>
+          <label class="block text-[11px] font-bold text-slate-700 mb-1">Judul Informasi / Perintah *</label>
+          <input id="edit-inst-title" type="text" required class="w-full bg-slate-50 border border-amber-300 rounded-xl px-3 py-2 text-xs text-slate-900 font-bold focus:outline-none focus:border-yellow-500">
+        </div>
+
+        <div class="p-3 bg-yellow-50/80 rounded-xl border border-yellow-300 space-y-2">
+          <div class="text-[11px] font-extrabold text-amber-950 uppercase tracking-wider">
+            Detail Jadwal & Acara Harian
+          </div>
+
+          <div>
+            <label class="block text-[10px] font-bold text-slate-700 mb-0.5">Nama Acara / Kegiatan</label>
+            <input id="edit-inst-event" type="text" class="w-full bg-white border border-amber-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 font-medium">
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] font-bold text-slate-700 mb-0.5">Hari, Tanggal & Tahun</label>
+              <input id="edit-inst-date" type="text" class="w-full bg-white border border-amber-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 font-medium">
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-700 mb-0.5">Waktu / Jam</label>
+              <input id="edit-inst-time" type="text" class="w-full bg-white border border-amber-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 font-medium">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-[10px] font-bold text-slate-700 mb-0.5">Durasi Acara</label>
+              <input id="edit-inst-duration" type="text" class="w-full bg-white border border-amber-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 font-medium">
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-700 mb-0.5">Tempat / Lokasi</label>
+              <input id="edit-inst-location" type="text" class="w-full bg-white border border-amber-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 font-medium">
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-700 mb-0.5">PIC / Penanggung Jawab</label>
+              <input id="edit-inst-pic" type="text" class="w-full bg-white border border-amber-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 font-medium">
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Target Divisi / Penerima</label>
+            <input id="edit-inst-target" type="text" class="w-full bg-slate-50 border border-amber-300 rounded-xl px-3 py-2 text-xs text-slate-900 font-medium">
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Tingkat Prioritas</label>
+            <select id="edit-inst-priority" class="w-full bg-slate-50 border border-amber-300 rounded-xl px-2.5 py-2 text-xs text-slate-900 font-medium">
+              <option value="">-- Tanpa Prioritas --</option>
+              <option value="normal">Normal</option>
+              <option value="urgent">URGENT (Alert Siren)</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold text-slate-700 mb-1">Detail Rincian (Opsional)</label>
+          <textarea id="edit-inst-details" rows="2" class="w-full bg-slate-50 border border-amber-300 rounded-xl px-3 py-2 text-xs text-slate-900 font-medium"></textarea>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2">
+          <button type="button" onclick="window.closeEditInstructionModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-all">
+            Batal
+          </button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-xs font-black bg-yellow-400 hover:bg-yellow-300 text-slate-950 shadow-md transition-all flex items-center gap-1.5">
+            <i class="fa-solid fa-floppy-disk"></i> Simpan Perubahan
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: EDIT TICKER BROADCAST -->
+  <div id="edit-ticker-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-md items-center justify-center p-4">
+    <div class="bg-white max-w-md w-full rounded-3xl p-5 border border-yellow-400 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 mb-3 border-b border-amber-200">
+        <h3 class="font-black text-slate-900 text-sm flex items-center gap-2">
+          <i class="fa-solid fa-bullhorn text-amber-600"></i> Edit Ticker Broadcast
+        </h3>
+        <button onclick="window.closeTickerModal()" class="w-7 h-7 rounded-full bg-slate-100 text-slate-600 hover:bg-red-100 hover:text-red-600 text-xs font-bold transition-all">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form onsubmit="window.saveTickerToFirebase(event)" class="space-y-3">
+        <div>
+          <label class="block text-[11px] font-bold text-slate-700 mb-1">Pesan Ticker Running Text Broadcast *</label>
+          <textarea id="ticker-input-text" rows="3" placeholder="Tuliskan pesan instruksi broadcast running text disini..." required class="w-full bg-slate-50 border border-amber-300 rounded-xl px-3 py-2 text-xs text-slate-900 font-bold focus:outline-none focus:border-yellow-500 transition-all"></textarea>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2">
+          <button type="button" onclick="window.closeTickerModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-all">
+            Batal
+          </button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-xs font-black bg-yellow-400 hover:bg-yellow-300 text-slate-950 shadow-md transition-all flex items-center gap-1.5">
+            <i class="fa-solid fa-floppy-disk"></i> Simpan Ticker Broadcast
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: EDIT BANNER DASHBOARD -->
+  <div id="edit-banner-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-md items-center justify-center p-4">
+    <div class="bg-white max-w-md w-full rounded-3xl p-5 border border-yellow-400 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 mb-3 border-b border-amber-200">
+        <h3 class="font-black text-slate-900 text-sm flex items-center gap-2">
+          <i class="fa-solid fa-pen-to-square text-amber-600"></i> Edit Banner Dashboard
+        </h3>
+        <button onclick="window.closeBannerModal()" class="w-7 h-7 rounded-full bg-slate-100 text-slate-600 hover:bg-red-100 hover:text-red-600 text-xs font-bold transition-all">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form onsubmit="window.saveBannerToFirebase(event)" class="space-y-3">
+        <div>
+          <label class="block text-[11px] font-bold text-slate-700 mb-1">Badge Tag / Kategori Banner</label>
+          <input id="banner-input-tag" type="text" placeholder="Contoh: PENGUMUMAN UTAMA, PROMO, INFO PENTING" required class="w-full bg-slate-50 border border-amber-300 rounded-xl px-3 py-2 text-xs text-slate-900 font-semibold focus:outline-none focus:border-yellow-500 transition-all">
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold text-slate-700 mb-1">Judul Utama Banner *</label>
+          <input id="banner-input-title" type="text" placeholder="Tuliskan pesan utama banner disini..." required class="w-full bg-slate-50 border border-amber-300 rounded-xl px-3 py-2 text-xs text-slate-900 font-bold focus:outline-none focus:border-yellow-500 transition-all">
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold text-slate-700 mb-1">Deskripsi / Detail Rincian</label>
+          <textarea id="banner-input-details" rows="2" placeholder="Sub-teks atau rincian tambahan pengumuman..." class="w-full bg-slate-50 border border-amber-300 rounded-xl px-3 py-2 text-xs text-slate-900 font-medium focus:outline-none focus:border-yellow-500 transition-all"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold text-slate-700 mb-1">URL Gambar (Opsional)</label>
+          <input id="banner-input-image" type="url" placeholder="https://domain.com/gambar-banner.jpg" class="w-full bg-slate-50 border border-amber-300 rounded-xl px-3 py-2 text-xs text-slate-900 font-medium focus:outline-none focus:border-yellow-500 transition-all">
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold text-slate-700 mb-1">Tema Warna Banner</label>
+          <select id="banner-input-theme" class="w-full bg-slate-50 border border-amber-300 rounded-xl px-3 py-2 text-xs text-slate-900 font-bold focus:outline-none focus:border-yellow-500 transition-all">
+            <option value="black">Hitam Pekat & Teks Kuning (Default / Kontras Tinggi)</option>
+            <option value="blue">Biru Navy Pekat & Teks Kuning</option>
+            <option value="emerald">Hijau Emerald Pekat & Teks Kuning</option>
+            <option value="red">Merah Marun Pekat & Teks Kuning</option>
+          </select>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2">
+          <button type="button" onclick="window.closeBannerModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-all">
+            Batal
+          </button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-xs font-black bg-yellow-400 hover:bg-yellow-300 text-slate-950 shadow-md transition-all flex items-center gap-1.5">
+            <i class="fa-solid fa-floppy-disk"></i> Simpan Banner Live
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: FULLSCREEN REAL ADHAN SOUND ALERT OVERLAY -->
+  <div id="adhan-alert-modal" class="fixed inset-0 z-50 hidden bg-slate-950/90 backdrop-blur-lg items-center justify-center p-4">
+    <div class="bg-black max-w-lg w-full rounded-3xl p-6 border-2 border-yellow-400 shadow-2xl text-center glow-yellow">
+      <div class="w-20 h-20 mx-auto rounded-full bg-yellow-400 text-slate-950 flex items-center justify-center text-4xl mb-4 shadow-xl border-2 border-yellow-500 animate-pulse">
+        <i class="fa-solid fa-kaaba"></i>
+      </div>
+      <span class="px-3 py-1 rounded-full bg-yellow-400 text-slate-950 text-xs font-black tracking-widest uppercase mb-2 inline-block">ADZAN MAKKAH MP3 BERKUMANDANG</span>
+      
+      <h2 id="modal-adhan-title" class="text-xl font-black text-yellow-400 mt-1 mb-2">WAKTU ADZAN TERDETEKSI</h2>
+      
+      <p id="modal-adhan-detail" class="text-xs text-yellow-200/90 font-semibold mb-3 leading-relaxed">
+        Telah memasuki waktu Adzan Sholat. Selamat menunaikan ibadah sholat untuk wilayah terdeteksi. Suara adzan Makkah akan berkumandang lengkap dari awal hingga selesai.
+      </p>
+
+      <!-- 5-Minute Auto Close Timer Display -->
+      <div id="modal-adhan-timer" class="text-xs font-bold text-amber-300 bg-amber-950/80 border border-amber-500/40 px-3 py-1.5 rounded-xl mb-5">
+        Lafadz Adzan Makkah sedang berkumandang penuh (Notifikasi tertutup otomatis dalam 5:00)
+      </div>
+
+      <div class="flex flex-col gap-2.5">
+        <button onclick="window.stopAdhanAudio(true)" class="w-full py-3 bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-black rounded-2xl text-sm shadow-xl transition-all flex items-center justify-center gap-2">
+          <i class="fa-solid fa-volume-xmark"></i> HENTIKAN SUARA & TUTUP POPUP
+        </button>
+
+        <button onclick="window.unlockBrowserAudio(); window.playRealAdhan('Makkah Full');" class="w-full py-2 bg-slate-900 hover:bg-slate-800 text-yellow-300 font-bold rounded-2xl text-xs transition-all flex items-center justify-center gap-2 border border-yellow-500/30">
+          <i class="fa-solid fa-rotate-right"></i> Putar Ulang Adzan Makkah MP3
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: URGENT INSTRUCTION ALERT OVERLAY -->
+  <div id="urgent-alert-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-md items-center justify-center p-4">
+    <div class="bg-white max-w-lg w-full rounded-3xl p-6 border-2 border-red-500 shadow-2xl text-center glow-red">
+      <div class="w-16 h-16 mx-auto rounded-full bg-red-100 text-red-600 flex items-center justify-center text-3xl mb-3 border border-red-300 animate-pulse">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+      </div>
+      <span class="px-3 py-1 rounded-full bg-red-600 text-white text-xs font-black tracking-widest uppercase mb-2 inline-block">PERINTAH URGENT BERSAMA</span>
+      
+      <h2 id="modal-urgent-title" class="text-xl font-black text-slate-900 mt-1 mb-2">Instruksi Darurat</h2>
+      
+      <div class="bg-amber-50 rounded-2xl p-3 my-3 text-left border border-amber-200 text-xs space-y-1">
+        <p class="text-slate-600">Penerima: <strong id="modal-urgent-target" class="text-amber-900">Semua Divisi</strong></p>
+        <p class="text-slate-600">Pengirim: <strong id="modal-urgent-issuer" class="text-amber-900">Direksi</strong></p>
+        <div class="pt-2 border-t border-amber-200 text-slate-900 font-bold" id="modal-urgent-details">
+          Detail instruksi darurat dari Direksi.
+        </div>
+      </div>
+
+      <button id="btn-ack-urgent" class="w-full py-3 bg-red-600 hover:bg-red-500 text-white font-black rounded-2xl text-sm shadow-xl transition-all">
+        <i class="fa-solid fa-check-double mr-1"></i> TANDAI SELESAI / KONFIRMASI
+      </button>
+    </div>
+  </div>
+
+  <!-- Toast Notification element -->
+  <div id="toast-notification" class="fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl text-xs font-bold shadow-2xl flex items-center gap-2 transition-all duration-300 transform translate-y-20 opacity-0 pointer-events-none">
+    <i class="fa-solid fa-info-circle"></i>
+    <span id="toast-message">Notifikasi</span>
+  </div>
+
+  <!-- Footer Component -->
+  <footer class="bg-white border-t border-yellow-300 py-3 px-4 text-center text-[11px] text-slate-600 font-medium">
+    <div class="max-w-[1920px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+      <div>
+        <strong class="text-slate-900">COMMAND CENTER PT Minum Rempah Indonesia</strong> &copy; 2026. All Rights Reserved.
+      </div>
+      <div class="flex items-center gap-3">
+        <span>Connected to <a href="https://mridailytracker.netlify.app/" target="_blank" class="text-amber-800 hover:text-amber-600 font-bold underline">Daily Tracker</a></span>
+        <span>•</span>
+        <span>Connected to <a href="https://mriworkflowcommunication.netlify.app/" target="_blank" class="text-amber-800 hover:text-amber-600 font-bold underline">Workflow Communication</a></span>
+      </div>
+    </div>
+  </footer>
+
+</body>
+</html>
